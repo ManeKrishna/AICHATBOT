@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Doctor Appointment Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 90vh;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 16px;
+        }
+        
+        .chat-container {
+            flex: 1;
+            padding: 25px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            background: #f8f9fa;
+        }
+        
+        .message {
+            max-width: 75%;
+            padding: 15px 20px;
+            border-radius: 18px;
+            line-height: 1.5;
+            position: relative;
+            animation: fadeIn 0.3s ease;
+            white-space: pre-wrap; /* Preserve line breaks from AI */
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .user-message {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+        
+        .bot-message {
+            align-self: flex-start;
+            background: white;
+            color: #333;
+            border: 1px solid #e0e0e0;
+            border-bottom-left-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        
+        .system-message {
+            align-self: center;
+            background: #e3f2fd;
+            color: #1976d2;
+            font-size: 14px;
+            padding: 10px 20px;
+            border-radius: 50px;
+            max-width: 90%;
+            text-align: center;
+        }
+        
+        .success-message {
+            align-self: center;
+            background: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #c8e6c9;
+            font-size: 14px;
+            padding: 12px 20px;
+            border-radius: 10px;
+            max-width: 90%;
+            text-align: center;
+        }
+        
+        .error-message {
+            align-self: center;
+            background: #ffebee;
+            color: #c62828;
+            border: 1px solid #ffcdd2;
+            font-size: 14px;
+            padding: 12px 20px;
+            border-radius: 10px;
+            max-width: 90%;
+            text-align: center;
+        }
+        
+        .typing-indicator {
+            align-self: flex-start;
+            background: white;
+            padding: 15px 20px;
+            border-radius: 18px;
+            border: 1px solid #e0e0e0;
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+        
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: #4CAF50;
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+        
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+        
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+        
+        .appointment-card {
+            background: #e8f5e9;
+            border-left: 4px solid #4CAF50;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 10px 0;
+        }
+        
+        .appointment-card.cancellation {
+            background: #ffebee;
+            border-left: 4px solid #f44336;
+        }
+        
+        .appointment-card h3 {
+            color: #2e7d32;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .appointment-card.cancellation h3 {
+            color: #c62828;
+        }
+        
+        .appointment-card p {
+            margin: 8px 0;
+            color: #555;
+        }
+        
+        .appointment-card .details {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-confirm {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        .btn-cancel {
+            background: #f44336;
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: #757575;
+            color: white;
+        }
+        
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 14px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .input-container {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            gap: 15px;
+        }
+        
+        #message-input {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 50px;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.3s;
+        }
+        
+        #message-input:focus {
+            border-color: #4CAF50;
+        }
+        
+        #send-btn {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            border: none;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 20px;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        #send-btn:hover {
+            transform: scale(1.1);
+        }
+        
+        .phone-input {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .phone-input input {
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            flex: 1;
+        }
+        
+        .phone-input button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+        
+        .status-confirmed {
+            background: #c8e6c9;
+            color: #2e7d32;
+        }
+        
+        .status-cancelled {
+            background: #ffcdd2;
+            color: #c62828;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                height: 95vh;
+                border-radius: 15px;
+            }
+            
+            .header {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 22px;
+            }
+            
+            .message {
+                max-width: 85%;
+            }
+            
+            .input-container {
+                padding: 15px;
+            }
+            
+            .button-group {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 AI Doctor Appointment Assistant</h1>
+            <p>Chat naturally to book, cancel, or manage appointments</p>
+        </div>
+        
+        <div id="chat-container" class="chat-container">
+            <div class="system-message">
+                💡 Try saying: "Book appointment with cardiologist tomorrow at 2 PM" or "Cancel my Monday appointment"
+            </div>
+        </div>
+        
+        <div class="input-container">
+            <input type="text" 
+                   id="message-input" 
+                   placeholder="Type your message here..."
+                   onkeypress="if(event.key === 'Enter') sendMessage()">
+            <button id="send-btn" onclick="sendMessage()">➤</button>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        let userPhone = localStorage.getItem('userPhone') || '';
+        let pendingAppointment = null;
+        let pendingCancellation = null;
+        let isTyping = false;
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!userPhone) {
+                promptForPhone();
+            }
+        });
+        
+        // Socket event handlers
+        socket.on('connect', () => {
+            console.log('Connected to server');
+            addSystemMessage('Connected to AI assistant...');
+        });
+        
+        socket.on('bot-message', (data) => {
+            if (isTyping) {
+                removeTypingIndicator();
+                isTyping = false;
+            }
+            
+            addBotMessage(data.text);
+        });
+        
+        socket.on('typing', (show) => {
+            if (show && !isTyping) {
+                showTypingIndicator();
+                isTyping = true;
+            } else if (!show && isTyping) {
+                removeTypingIndicator();
+                isTyping = false;
+            }
+        });
+        
+        socket.on('phone-saved', (data) => {
+            addSystemMessage(data.message);
+            if (data.phone) {
+                userPhone = data.phone;
+                localStorage.setItem('userPhone', userPhone);
+            }
+        });
+        
+        socket.on('appointment-saved', (data) => {
+            if (data.success) {
+                addSuccessMessage(`✅ ${data.message}`);
+                if (data.appointmentNumber) {
+                    addBotMessage(`Your appointment ID is: ${data.appointmentNumber}`);
+                }
+            } else {
+                addErrorMessage(`⚠️ ${data.message}`);
+            }
+        });
+        
+        socket.on('appointment-booked', (data) => {
+            if (data.success) {
+                addSuccessMessage(`✅ ${data.message}`);
+            }
+        });
+        
+        socket.on('appointment-cancelled', (data) => {
+            if (data.success) {
+                addSuccessMessage(`✅ ${data.message}`);
+                pendingCancellation = null;
+            }
+        });
+        
+        socket.on('booking-error', (data) => {
+            addErrorMessage(`❌ ${data.message}`);
+        });
+        
+        socket.on('cancellation-error', (data) => {
+            addErrorMessage(`❌ ${data.message}`);
+        });
+        
+        socket.on('appointments-data', (data) => {
+            if (data.success) {
+                if (data.appointments && data.appointments.length > 0) {
+                    showAppointmentsList(data.appointments);
+                } else {
+                    addBotMessage("You have no upcoming appointments.");
+                }
+            } else {
+                addErrorMessage(`Failed to fetch appointments: ${data.message}`);
+            }
+        });
+        
+        socket.on('appointment-ready', (data) => {
+            if (data.details) {
+                showAppointmentConfirmation(data.details);
+            }
+        });
+        
+        socket.on('cancellation-request', (data) => {
+            showCancellationConfirmation(data);
+        });
+        
+        // UI Functions
+        function sendMessage() {
+            const input = document.getElementById('message-input');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            addUserMessage(message);
+            input.value = '';
+            
+            // Send to server
+            socket.emit('user-message', {
+                message: message,
+                phone: userPhone
+            });
+        }
+        
+        function addUserMessage(text) {
+            const chatContainer = document.getElementById('chat-container');
+            const messageDiv = document.createElement('div');
+            
+            messageDiv.className = 'message user-message';
+            messageDiv.innerHTML = `<strong>You:</strong> ${escapeHtml(text)}`;
+            
+            chatContainer.appendChild(messageDiv);
+            scrollToBottom();
+        }
+        
+        function addBotMessage(text) {
+            const chatContainer = document.getElementById('chat-container');
+            const messageDiv = document.createElement('div');
+            
+            messageDiv.className = 'message bot-message';
+            messageDiv.innerHTML = `<strong>AI Assistant:</strong> ${escapeHtml(text)}`;
+            
+            chatContainer.appendChild(messageDiv);
+            scrollToBottom();
+        }
+        
+        function addSystemMessage(text) {
+            const chatContainer = document.getElementById('chat-container');
+            const messageDiv = document.createElement('div');
+            
+            messageDiv.className = 'system-message';
+            messageDiv.textContent = text;
+            
+            chatContainer.appendChild(messageDiv);
+            scrollToBottom();
+        }
+        
+        function addSuccessMessage(text) {
+            const chatContainer = document.getElementById('chat-container');
+            const messageDiv = document.createElement('div');
+            
+            messageDiv.className = 'success-message';
+            messageDiv.innerHTML = text;
+            
+            chatContainer.appendChild(messageDiv);
+            scrollToBottom();
+        }
+        
+        function addErrorMessage(text) {
+            const chatContainer = document.getElementById('chat-container');
+            const messageDiv = document.createElement('div');
+            
+            messageDiv.className = 'error-message';
+            messageDiv.innerHTML = text;
+            
+            chatContainer.appendChild(messageDiv);
+            scrollToBottom();
+        }
+        
+        function showTypingIndicator() {
+            const chatContainer = document.getElementById('chat-container');
+            
+            if (isTyping) return;
+            
+            isTyping = true;
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'typing-indicator';
+            typingDiv.id = 'typing-indicator';
+            typingDiv.innerHTML = `
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+                <span style="margin-left: 10px; color: #666;">AI is typing...</span>
+            `;
+            
+            chatContainer.appendChild(typingDiv);
+            scrollToBottom();
+        }
+        
+        function removeTypingIndicator() {
+            const typing = document.getElementById('typing-indicator');
+            if (typing) typing.remove();
+        }
+        
+        function showAppointmentConfirmation(details) {
+            const chatContainer = document.getElementById('chat-container');
+            
+            const card = document.createElement('div');
+            card.className = 'appointment-card';
+            card.innerHTML = `
+                <h3>📅 Confirm Appointment Details</h3>
+                <div class="details">
+                    <p><strong>Date:</strong> ${details.date}</p>
+                    <p><strong>Time:</strong> ${details.time}</p>
+                    <p><strong>Doctor:</strong> ${details.doctor || 'Any available doctor'}</p>
+                    <p><strong>Phone:</strong> ${details.phone || userPhone}</p>
+                </div>
+                <p>Please confirm if these details are correct:</p>
+                <div class="button-group">
+                    <button class="btn btn-confirm" onclick="confirmAppointmentDetails('yes')">
+                        ✓ Yes, book it
+                    </button>
+                    <button class="btn btn-cancel" onclick="confirmAppointmentDetails('no')">
+                        ✗ No, make changes
+                    </button>
+                </div>
+            `;
+            
+            pendingAppointment = details;
+            chatContainer.appendChild(card);
+            scrollToBottom();
+        }
+        
+        function confirmAppointmentDetails(response) {
+            const chatContainer = document.getElementById('chat-container');
+            
+            // Remove the confirmation card
+            const cards = chatContainer.querySelectorAll('.appointment-card');
+            if (cards.length > 0) {
+                cards[cards.length - 1].remove();
+            }
+            
+            if (response === 'yes') {
+                addUserMessage('Yes, book this appointment.');
+                
+                // Send confirmation to AI
+                const input = document.getElementById('message-input');
+                socket.emit('user-message', {
+                    message: 'yes',
+                    phone: userPhone
+                });
+                
+            } else {
+                addUserMessage('No, I want to make changes.');
+                
+                // Send to AI
+                socket.emit('user-message', {
+                    message: 'no',
+                    phone: userPhone
+                });
+            }
+        }
+        
+        function showCancellationConfirmation(data) {
+            const chatContainer = document.getElementById('chat-container');
+            
+            const card = document.createElement('div');
+            card.className = 'appointment-card cancellation';
+            card.innerHTML = `
+                <h3>❌ Confirm Cancellation</h3>
+                <div class="details">
+                    <p><strong>Appointment ID:</strong> ${data.appointmentId}</p>
+                    ${data.reason ? `<p><strong>Reason:</strong> ${data.reason}</p>` : ''}
+                </div>
+                <p>Are you sure you want to cancel this appointment?</p>
+                <div class="button-group">
+                    <button class="btn btn-cancel" onclick="confirmCancellation('yes', '${data.appointmentId}')">
+                        ✓ Yes, cancel it
+                    </button>
+                    <button class="btn btn-secondary" onclick="confirmCancellation('no')">
+                        ✗ Keep appointment
+                    </button>
+                </div>
+            `;
+            
+            pendingCancellation = data.appointmentId;
+            chatContainer.appendChild(card);
+            scrollToBottom();
+        }
+        
+        function confirmCancellation(response, appointmentId) {
+            const chatContainer = document.getElementById('chat-container');
+            
+            // Remove the confirmation card
+            const cards = chatContainer.querySelectorAll('.appointment-card');
+            if (cards.length > 0) {
+                cards[cards.length - 1].remove();
+            }
+            
+            if (response === 'yes' && appointmentId) {
+                // Send cancellation to server
+                socket.emit('cancel-appointment', { 
+                    appointmentId: appointmentId,
+                    reason: 'User requested cancellation via chat'
+                });
+                
+                addUserMessage(`Cancel appointment ${appointmentId}`);
+            } else {
+                addUserMessage('Keep the appointment');
+                addBotMessage('Okay, the appointment remains scheduled.');
+            }
+        }
+        
+        function showAppointmentsList(appointments) {
+            const chatContainer = document.getElementById('chat-container');
+            
+            const card = document.createElement('div');
+            card.className = 'appointment-card';
+            
+            let html = `<h3>📋 Your Appointments (${appointments.length})</h3>`;
+            
+            appointments.forEach(apt => {
+                const date = new Date(apt.date).toLocaleDateString('en-US', {
+                    weekday: 'long',
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                });
+                
+                const doctorName = apt.doctorId?.name || 'Any available doctor';
+                const doctorSpecialty = apt.doctorId?.specialization ? `(${apt.doctorId.specialization})` : '';
+                const statusClass = apt.status === 'cancelled' ? 'status-cancelled' : 'status-confirmed';
+                
+                html += `
+                    <div class="details">
+                        <p><strong>Date:</strong> ${date}</p>
+                        <p><strong>Time:</strong> ${apt.time}</p>
+                        <p><strong>Doctor:</strong> ${doctorName} ${doctorSpecialty}</p>
+                        <p><strong>Reason:</strong> ${apt.reason || 'General consultation'}</p>
+                        <p><strong>Status:</strong> 
+                            <span class="status-badge ${statusClass}">${apt.status}</span>
+                        </p>
+                        <p><strong>Appointment ID:</strong> ${apt._id}</p>
+                        ${apt.status !== 'cancelled' ? `
+                            <div class="button-group">
+                                <button class="btn btn-cancel btn-small" onclick="cancelAppointment('${apt._id}')">
+                                    ❌ Cancel this appointment
+                                </button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            });
+            
+            card.innerHTML = html;
+            chatContainer.appendChild(card);
+            scrollToBottom();
+        }
+        
+        function cancelAppointment(appointmentId) {
+            if (confirm('Are you sure you want to cancel this appointment?')) {
+                socket.emit('cancel-appointment', { 
+                    appointmentId: appointmentId,
+                    reason: 'User requested cancellation'
+                });
+            }
+        }
+        
+        function promptForPhone() {
+            const chatContainer = document.getElementById('chat-container');
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'system-message';
+            messageDiv.textContent = '📱 Please enter your phone number to continue:';
+            
+            const phoneDiv = document.createElement('div');
+            phoneDiv.className = 'phone-input';
+            phoneDiv.innerHTML = `
+                <input type="tel" 
+                       id="phone-input" 
+                       placeholder="Enter 10-digit phone number" 
+                       pattern="[0-9]{10}" 
+                       maxlength="10"
+                       onkeypress="if(event.key === 'Enter') savePhoneNumber()">
+                <button onclick="savePhoneNumber()">Save Phone</button>
+            `;
+            
+            chatContainer.appendChild(messageDiv);
+            chatContainer.appendChild(phoneDiv);
+            scrollToBottom();
+            
+            document.getElementById('phone-input').focus();
+        }
+        
+        function savePhoneNumber() {
+            const phoneInput = document.getElementById('phone-input');
+            const phone = phoneInput.value.trim();
+            
+            if (phone.length === 10 && /^\d+$/.test(phone)) {
+                // Remove phone input UI
+                const phoneDiv = phoneInput.closest('.phone-input');
+                const messages = chatContainer.querySelectorAll('.system-message');
+                
+                if (phoneDiv) phoneDiv.remove();
+                if (messages.length > 1) {
+                    messages[messages.length - 2].remove();
+                }
+                
+                // Set phone and notify server
+                userPhone = phone;
+                localStorage.setItem('userPhone', phone);
+                socket.emit('set-phone', phone);
+                
+            } else {
+                alert('Please enter a valid 10-digit phone number (numbers only)');
+            }
+        }
+        
+        function scrollToBottom() {
+            const chatContainer = document.getElementById('chat-container');
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // Auto-focus input field
+        document.getElementById('message-input').focus();
+        
+        // Quick action buttons (optional - you can add these to the UI if needed)
+        function addQuickActions() {
+            const quickActions = [
+                { text: "Book appointment", emoji: "📅", action: () => addUserMessage("I want to book an appointment") },
+                { text: "Cancel appointment", emoji: "❌", action: () => addUserMessage("I want to cancel an appointment") },
+                { text: "View appointments", emoji: "👁️", action: () => socket.emit('get-appointments', userPhone) }
+            ];
+            
+            const actionDiv = document.createElement('div');
+            actionDiv.className = 'system-message';
+            actionDiv.innerHTML = '<strong>Quick Actions:</strong><br>' + 
+                quickActions.map(action => 
+                    `<button style="margin: 5px; padding: 8px 12px; background: #e3f2fd; border: none; border-radius: 5px; cursor: pointer;" onclick="(${action.action.toString()})()">
+                        ${action.emoji} ${action.text}
+                    </button>`
+                ).join('');
+            
+            document.getElementById('chat-container').appendChild(actionDiv);
+        }
+        
+        // Add quick actions after a few seconds
+        setTimeout(addQuickActions, 3000);
+    </script>
+</body>
+</html>
